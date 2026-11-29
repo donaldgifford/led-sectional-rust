@@ -18,7 +18,41 @@ target
 #  be found at https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
-#.idea/
+.idea/
 
 # Environment files
 .env
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+.DS_Store
+
+# Test binary, built with `go test -c`
+*.test
+
+# Code coverage profiles and other test artifacts
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Editor/IDE
+.vscode/
+
+# Build directories
+build/
+dist/
+
+# Donald loop / Claude Code session-local state
+.claude/*.local.md
+
+# Keys and certs
+*.pem
+*.cert
+
+# DS STORE
+.DS_Store
