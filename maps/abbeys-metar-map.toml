@@ -1,0 +1,217 @@
+# Abbey's METAR Map — Detroit / Toledo / Cleveland / Columbus sectional.
+#
+# One [[airports]] entry per pixel on the strand, in wiring order starting at
+# the connector. The "LED n" comments are the 1-based numbers written on the
+# back of the board. Pixels that are not pushed through a hole are NULL.
+#
+# Confidence, from the photos of the board:
+#   [label]    the number is written on the back next to the hole
+#   [inferred] position worked out from the hole layout and wire routing
+# Run `just firmware-chase` to light one LED at a time and confirm the
+# inferred ones.
+#
+# To use this map: cp maps/abbeys-metar-map.toml cfg.toml
+
+[settings]
+brightness = 20
+request_interval_secs = 900
+wind_threshold_kt = 25
+do_lightning = true
+do_winds = true
+data_pin = 2
+
+[wifi]
+# ssid = "YourNetworkName"
+# password = "YourPassword"
+
+# --- Legend ---
+
+# LED 1 [label]
+[[airports]]
+code = "VFR"
+
+# LED 2 [label]
+[[airports]]
+code = "MVFR"
+
+# LED 3 [label]
+[[airports]]
+code = "IFR"
+
+# LED 4 [label]
+[[airports]]
+code = "LIFR"
+
+# --- Cleveland area ---
+
+# LED 5 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 6 [label] LNN — Willoughby Lost Nation
+[[airports]]
+code = "KLNN"
+
+# LED 7 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 8 [label] CLE — Cleveland Hopkins
+[[airports]]
+code = "KCLE"
+
+# LED 9 [label] LPR — Lorain County
+[[airports]]
+code = "KLPR"
+
+# LED 10 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 11 [inferred] CAK — Akron-Canton (could be 10 or 12)
+[[airports]]
+code = "KCAK"
+
+# LED 12 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 13 [label] MFD — Mansfield
+[[airports]]
+code = "KMFD"
+
+# --- Columbus area ---
+
+# LED 14 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 15 [label] ZZV — Zanesville
+[[airports]]
+code = "KZZV"
+
+# LED 16 [inferred] VTA — Newark-Heath
+[[airports]]
+code = "KVTA"
+
+# LED 17 [label] CMH — Columbus
+[[airports]]
+code = "KCMH"
+
+# LED 18 [inferred] OSU — Ohio State University
+[[airports]]
+code = "KOSU"
+
+# LED 19 [inferred] DLZ — Delaware
+[[airports]]
+code = "KDLZ"
+
+# --- Western Ohio ---
+
+# LED 20 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 21 [inferred] I74 — Urbana Grimes
+[[airports]]
+code = "KI74"
+
+# LED 22 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 23 [inferred] AOH — Lima
+[[airports]]
+code = "KAOH"
+
+# LED 24 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 25 [inferred] FDY — Findlay
+[[airports]]
+code = "KFDY"
+
+# LED 26 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 27 [label] DFI — Defiance
+[[airports]]
+code = "KDFI"
+
+# --- Toledo / Detroit ---
+
+# LED 28 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 29 [inferred] TOL — Toledo Express
+[[airports]]
+code = "KTOL"
+
+# LED 30 [label] TDZ — Toledo Executive
+[[airports]]
+code = "KTDZ"
+
+# LED 31 [label] PCW — Port Clinton
+[[airports]]
+code = "KPCW"
+
+# LED 32 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 33 [label] TTF — Monroe Custer
+[[airports]]
+code = "KTTF"
+
+# LED 34 [label] DTW — Detroit Metro
+[[airports]]
+code = "KDTW"
+
+# LED 35 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 36 [label] MTC — Selfridge
+[[airports]]
+code = "KMTC"
+
+# LED 37 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 38 [label] PSI/PTK — Pontiac. The pixel has fallen out of its hole.
+[[airports]]
+code = "KPTK"
+
+# LED 39 [label] FNT — Flint. The pixel has fallen out of its hole.
+[[airports]]
+code = "KFNT"
+
+# --- Southern Michigan (end of the strand) ---
+
+# LED 40 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 41 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 42 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 43 [inferred] ADG — Adrian (number on the back reads 42 or 43)
+[[airports]]
+code = "KADG"
+
+# LED 44 [inferred] unused pixel
+[[airports]]
+code = "NULL"
+
+# LED 45 [inferred] JYM — Hillsdale (last pixel before the cut end)
+[[airports]]
+code = "KJYM"
