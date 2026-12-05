@@ -1,9 +1,7 @@
 use esp_idf_svc::eventloop::EspSystemEventLoop;
 use esp_idf_svc::hal::modem::Modem;
-use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs, NvsDefault};
-use esp_idf_svc::wifi::{
-    AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi,
-};
+use esp_idf_svc::nvs::{EspDefaultNvsPartition, EspNvs};
+use esp_idf_svc::wifi::{AuthMethod, BlockingWifi, ClientConfiguration, Configuration, EspWifi};
 use log::{info, warn};
 
 const NVS_NAMESPACE: &str = "wifi";
@@ -26,7 +24,11 @@ impl WifiManager {
         Ok(Self { wifi })
     }
 
-    pub fn connect_sta(&mut self, ssid: &str, password: &str) -> Result<(), esp_idf_svc::sys::EspError> {
+    pub fn connect_sta(
+        &mut self,
+        ssid: &str,
+        password: &str,
+    ) -> Result<(), esp_idf_svc::sys::EspError> {
         info!("Connecting to WiFi SSID: {}", ssid);
 
         let auth = if password.is_empty() {

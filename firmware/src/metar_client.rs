@@ -52,7 +52,6 @@ impl MetarClient {
         let mut body = Vec::new();
         let mut buf = [0u8; RESPONSE_BUF_SIZE];
         loop {
-            use embedded_svc::io::Read;
             let n = connection
                 .read(&mut buf)
                 .map_err(|e| MetarFetchError::Read(format!("{e:?}")))?;
@@ -62,13 +61,12 @@ impl MetarClient {
             body.extend_from_slice(&buf[..n]);
         }
 
-        let body_str = String::from_utf8(body)
-            .map_err(|e| MetarFetchError::Utf8(e.to_string()))?;
+        let body_str = String::from_utf8(body).map_err(|e| MetarFetchError::Utf8(e.to_string()))?;
 
         debug!("METAR response: {} bytes", body_str.len());
 
-        let reports = metar::parse_metars(&body_str)
-            .map_err(|e| MetarFetchError::Parse(e.to_string()))?;
+        let reports =
+            metar::parse_metars(&body_str).map_err(|e| MetarFetchError::Parse(e.to_string()))?;
 
         info!("Parsed {} METAR reports", reports.len());
         Ok(reports)

@@ -2,7 +2,7 @@ use esp_idf_svc::eventloop::EspSystemEventLoop;
 use esp_idf_svc::hal::modem::Modem;
 use esp_idf_svc::http::server::{Configuration as HttpConfig, EspHttpServer};
 use esp_idf_svc::http::Method;
-use esp_idf_svc::io::Write;
+use esp_idf_svc::io::{EspIOError, Write};
 use esp_idf_svc::nvs::EspDefaultNvsPartition;
 use esp_idf_svc::wifi::{AccessPointConfiguration, BlockingWifi, Configuration, EspWifi};
 use log::{info, warn};
@@ -106,14 +106,14 @@ pub fn start_captive_portal(
     let mut server = EspHttpServer::new(&HttpConfig::default())?;
 
     // GET / — serve the WiFi config form
-    server.fn_handler("/", Method::Get, |req| {
+    server.fn_handler::<EspIOError, _>("/", Method::Get, |req| {
         let mut resp = req.into_ok_response()?;
         resp.write_all(HTML_FORM.as_bytes())?;
         Ok(())
     })?;
 
     // POST /connect — receive credentials, store in NVS, reboot
-    server.fn_handler("/connect", Method::Post, move |mut req| {
+    server.fn_handler::<EspIOError, _>("/connect", Method::Post, move |mut req| {
         // Read the POST body
         let mut body = vec![0u8; 256];
         let len = req.read(&mut body).unwrap_or(0);
@@ -158,7 +158,10 @@ pub fn start_captive_portal(
         std::thread::sleep(std::time::Duration::from_millis(500));
     }
 
-    warn!("Captive portal timed out after {}s. Rebooting...", PORTAL_TIMEOUT_SECS);
+    warn!(
+        "Captive portal timed out after {}s. Rebooting...",
+        PORTAL_TIMEOUT_SECS
+    );
     // SAFETY: esp_restart() is always safe to call and triggers a clean reboot.
     unsafe { esp_idf_svc::sys::esp_restart() };
 }

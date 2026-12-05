@@ -4,9 +4,17 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 
+# Standalone workspace root: the firmware cross-compiles for ESP32-C3 on nightly
+# and is deliberately kept out of the host workspace in ../Cargo.toml.
+[workspace]
+
 [[bin]]
 name = "led-sectional-firmware"
 harness = false
+
+[features]
+# Mapping aid: light one LED at a time instead of fetching weather.
+led-chase = []
 
 [dependencies]
 led-sectional-core = { path = "../crates/led-sectional-core" }

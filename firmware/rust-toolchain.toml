@@ -1,3 +1,9 @@
+# The firmware builds `std` from source (build-std), which needs nightly.
+#
+# Pinned to a dated nightly because the newest ones cannot build `std` for
+# ESP-IDF: `std` there is locked to libc 0.2.191, which renamed the
+# `st_atime`/`st_mtime`/`st_ctime` fields of `stat` that std's espidf code
+# still uses. Move the date forward once that is fixed upstream.
 [toolchain]
-channel = "nightly"
+channel = "nightly-2026-10-01"
 components = ["rust-src"]
