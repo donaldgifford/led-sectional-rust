@@ -56,3 +56,9 @@ dist/
 
 # DS STORE
 .DS_Store
+
+# ESP-IDF toolchain and SDK downloaded by the firmware build
+.embuild/
+
+# Board-specific firmware config (may hold WiFi credentials); see maps/ for tracked examples
+/cfg.toml

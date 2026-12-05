@@ -1,0 +1,3 @@
+# taplo configuration. Skip build output and the ESP-IDF SDK that the firmware
+# build downloads into firmware/.embuild.
+exclude = ["**/target/**", "**/.embuild/**"]

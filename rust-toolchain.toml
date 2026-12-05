@@ -1,0 +1,14 @@
+# Pin the Rust toolchain channel and ensure required components are installed
+# on first `cargo` invocation, so every machine that builds the host workspace
+# uses the same toolchain configuration without manual setup.
+#
+# This applies to the workspace root (led-sectional-core). The firmware crate
+# has its own firmware/rust-toolchain.toml, which pins nightly for `build-std`.
+#
+# We pin the channel (stable) rather than a specific version. If a specific
+# version becomes necessary (e.g. a regression in a newer release), change
+# `channel = "stable"` to `channel = "1.NN.N"` here.
+
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy", "llvm-tools-preview"]
