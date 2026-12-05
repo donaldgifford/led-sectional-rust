@@ -4,13 +4,19 @@ use crate::error::Result;
 
 const METAR_BASE_URL: &str = "https://aviationweather.gov/api/data/metar?format=json&ids=";
 
+/// One airport's METAR, as returned by the aviationweather.gov JSON API.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MetarReport {
+    /// ICAO airport identifier.
     pub icao_id: String,
+    /// Flight category (`VFR`, `MVFR`, `IFR`, or `LIFR`), if reported.
     pub flt_cat: Option<String>,
+    /// Wind speed in knots.
     pub wspd: Option<u32>,
+    /// Wind gust speed in knots.
     pub wgst: Option<u32>,
+    /// Present-weather string, e.g. `-RA` or `TS`.
     pub wx_string: Option<String>,
 }
 
@@ -29,6 +35,11 @@ impl MetarReport {
 }
 
 /// Parse a JSON string containing an array of METAR reports.
+///
+/// # Errors
+///
+/// Returns [`Error::JsonParse`](crate::error::Error::JsonParse) if `json` is
+/// not a valid array of METAR reports.
 pub fn parse_metars(json: &str) -> Result<Vec<MetarReport>> {
     let reports: Vec<MetarReport> = serde_json::from_str(json)?;
     Ok(reports)
@@ -96,7 +107,8 @@ mod tests {
 
     #[test]
     fn parse_null_fields() {
-        let json = r#"[{"icaoId": "KORD", "fltCat": null, "wspd": null, "wgst": null, "wxString": null}]"#;
+        let json =
+            r#"[{"icaoId": "KORD", "fltCat": null, "wspd": null, "wgst": null, "wxString": null}]"#;
         let reports = parse_metars(json).unwrap();
         assert_eq!(reports.len(), 1);
         assert!(reports[0].flt_cat.is_none());

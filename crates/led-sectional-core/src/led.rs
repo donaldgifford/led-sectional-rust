@@ -3,29 +3,43 @@ use crate::error::{Error, Result};
 /// RGB color representation, compatible with smart-leds RGB8.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Color {
+    /// Red channel.
     pub r: u8,
+    /// Green channel.
     pub g: u8,
+    /// Blue channel.
     pub b: u8,
 }
 
 impl Color {
+    /// Creates a colour from its red, green, and blue channels.
     pub const fn new(r: u8, g: u8, b: u8) -> Self {
         Self { r, g, b }
     }
 }
 
 // Flight category colors (matching the original C project)
+/// VFR conditions (green).
 pub const COLOR_VFR: Color = Color::new(0, 255, 0);
+/// Marginal VFR conditions (blue).
 pub const COLOR_MVFR: Color = Color::new(0, 0, 255);
+/// IFR conditions (red).
 pub const COLOR_IFR: Color = Color::new(255, 0, 0);
+/// Low IFR conditions (magenta).
 pub const COLOR_LIFR: Color = Color::new(255, 0, 255);
+/// High winds (yellow).
 pub const COLOR_WIND: Color = Color::new(255, 255, 0);
+/// No data or unknown flight category (off).
 pub const COLOR_UNKNOWN: Color = Color::new(0, 0, 0);
+/// Lightning flash (white).
 pub const COLOR_LIGHTNING: Color = Color::new(255, 255, 255);
 
 // Status colors
+/// Status: connecting to WiFi (orange).
 pub const COLOR_CONNECTING: Color = Color::new(255, 165, 0);
+/// Status: WiFi connected (purple).
 pub const COLOR_CONNECTED: Color = Color::new(128, 0, 128);
+/// Status: METAR fetch failed (cyan).
 pub const COLOR_FETCH_ERROR: Color = Color::new(0, 255, 255);
 
 /// Manages the LED color buffer and brightness.
@@ -37,6 +51,7 @@ pub struct LedState {
 }
 
 impl LedState {
+    /// Creates a buffer of `num_leds` LEDs, all off, at the given brightness.
     pub fn new(num_leds: usize, brightness: u8) -> Self {
         Self {
             leds: vec![COLOR_UNKNOWN; num_leds],
@@ -46,10 +61,16 @@ impl LedState {
         }
     }
 
+    /// Returns the number of LEDs in the buffer.
     pub fn num_leds(&self) -> usize {
         self.leds.len()
     }
 
+    /// Sets the colour of the LED at `index`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::LedIndexOutOfBounds`] if `index` is past the end of the strip.
     pub fn set(&mut self, index: usize, color: Color) -> Result<()> {
         if index >= self.leds.len() {
             return Err(Error::LedIndexOutOfBounds {
@@ -61,26 +82,39 @@ impl LedState {
         Ok(())
     }
 
+    /// Returns the unscaled colour of the LED at `index`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`Error::LedIndexOutOfBounds`] if `index` is past the end of the strip.
     pub fn get(&self, index: usize) -> Result<Color> {
-        self.leds.get(index).copied().ok_or(Error::LedIndexOutOfBounds {
-            index,
-            num_leds: self.leds.len(),
-        })
+        self.leds
+            .get(index)
+            .copied()
+            .ok_or(Error::LedIndexOutOfBounds {
+                index,
+                num_leds: self.leds.len(),
+            })
     }
 
+    /// Sets every LED to `color`.
     pub fn set_all(&mut self, color: Color) {
         self.leds.fill(color);
     }
 
+    /// Sets the brightness (0-255) applied by [`Self::brightness_scaled_buffer`].
     pub fn set_brightness(&mut self, brightness: u8) {
         self.brightness = brightness;
     }
 
+    /// Returns the current brightness (0-255).
     pub fn brightness(&self) -> u8 {
         self.brightness
     }
 
     /// Returns the LED buffer with brightness scaling applied.
+    // Each product is at most 255 * 255, so dividing by 255 always fits in a u8.
+    #[allow(clippy::cast_possible_truncation)]
     pub fn brightness_scaled_buffer(&self) -> Vec<Color> {
         let scale = self.brightness as u16;
         self.leds
@@ -291,12 +325,30 @@ mod tests {
 
     #[test]
     fn flight_category_colors() {
-        assert_eq!(flight_category_color(Some("VFR"), None, None, 25, true), COLOR_VFR);
-        assert_eq!(flight_category_color(Some("MVFR"), None, None, 25, true), COLOR_MVFR);
-        assert_eq!(flight_category_color(Some("IFR"), None, None, 25, true), COLOR_IFR);
-        assert_eq!(flight_category_color(Some("LIFR"), None, None, 25, true), COLOR_LIFR);
-        assert_eq!(flight_category_color(None, None, None, 25, true), COLOR_UNKNOWN);
-        assert_eq!(flight_category_color(Some("GARBAGE"), None, None, 25, true), COLOR_UNKNOWN);
+        assert_eq!(
+            flight_category_color(Some("VFR"), None, None, 25, true),
+            COLOR_VFR
+        );
+        assert_eq!(
+            flight_category_color(Some("MVFR"), None, None, 25, true),
+            COLOR_MVFR
+        );
+        assert_eq!(
+            flight_category_color(Some("IFR"), None, None, 25, true),
+            COLOR_IFR
+        );
+        assert_eq!(
+            flight_category_color(Some("LIFR"), None, None, 25, true),
+            COLOR_LIFR
+        );
+        assert_eq!(
+            flight_category_color(None, None, None, 25, true),
+            COLOR_UNKNOWN
+        );
+        assert_eq!(
+            flight_category_color(Some("GARBAGE"), None, None, 25, true),
+            COLOR_UNKNOWN
+        );
     }
 
     #[test]
@@ -449,7 +501,10 @@ mod tests {
         let mut state = LedState::new(2, 255);
 
         let mut metars = std::collections::HashMap::new();
-        metars.insert("KSFO".to_string(), make_metar("KSFO", "VFR", 10, Some("TS")));
+        metars.insert(
+            "KSFO".to_string(),
+            make_metar("KSFO", "VFR", 10, Some("TS")),
+        );
         metars.insert("KLAX".to_string(), make_metar("KLAX", "VFR", 5, None));
 
         let lightning = update_leds_from_metars(&mut state, &airports, &metars, 25, true);
@@ -472,25 +527,28 @@ mod tests {
     #[test]
     fn update_leds_mixed_layout() {
         let airports = vec![
-            make_airport("LIFR"),  // legend
-            make_airport("KSFO"),  // real
-            make_airport("NULL"),  // skip
-            make_airport("LTNG"),  // lightning demo
-            make_airport("KLAX"),  // real
+            make_airport("LIFR"), // legend
+            make_airport("KSFO"), // real
+            make_airport("NULL"), // skip
+            make_airport("LTNG"), // lightning demo
+            make_airport("KLAX"), // real
         ];
         let mut state = LedState::new(5, 255);
 
         let mut metars = std::collections::HashMap::new();
         metars.insert("KSFO".to_string(), make_metar("KSFO", "VFR", 10, None));
-        metars.insert("KLAX".to_string(), make_metar("KLAX", "LIFR", 5, Some("TS BR")));
+        metars.insert(
+            "KLAX".to_string(),
+            make_metar("KLAX", "LIFR", 5, Some("TS BR")),
+        );
 
         let lightning = update_leds_from_metars(&mut state, &airports, &metars, 25, true);
 
-        assert_eq!(state.get(0).unwrap(), COLOR_LIFR);    // legend
-        assert_eq!(state.get(1).unwrap(), COLOR_VFR);     // KSFO VFR
-        assert_eq!(state.get(2).unwrap(), COLOR_UNKNOWN);  // NULL
-        assert_eq!(state.get(3).unwrap(), COLOR_VFR);     // LTNG (green base)
-        assert_eq!(state.get(4).unwrap(), COLOR_LIFR);    // KLAX LIFR
+        assert_eq!(state.get(0).unwrap(), COLOR_LIFR); // legend
+        assert_eq!(state.get(1).unwrap(), COLOR_VFR); // KSFO VFR
+        assert_eq!(state.get(2).unwrap(), COLOR_UNKNOWN); // NULL
+        assert_eq!(state.get(3).unwrap(), COLOR_VFR); // LTNG (green base)
+        assert_eq!(state.get(4).unwrap(), COLOR_LIFR); // KLAX LIFR
 
         // LTNG at index 3 and KLAX thunderstorm at index 4
         assert_eq!(lightning, vec![3, 4]);

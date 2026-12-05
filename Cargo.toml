@@ -2,9 +2,36 @@
 members = ["crates/led-sectional-core"]
 resolver = "2"
 
+[workspace.lints.clippy]
+# Correctness
+correctness = { level = "deny", priority = -1 }
+
+# Performance
+perf = { level = "warn", priority = -1 }
+large_enum_variant = { level = "warn" }
+inefficient_to_string = { level = "warn" }
+
+# Style
+style = { level = "warn", priority = -1 }
+needless_return = { level = "allow" }         # sometimes explicit returns are clearer
+module_name_repetitions = { level = "allow" }
+
+# Pedantic (opt-in, useful ones)
+cast_possible_truncation = { level = "warn" }
+cast_sign_loss = { level = "warn" }
+cast_precision_loss = { level = "warn" }
+missing_errors_doc = { level = "warn" }
+missing_panics_doc = { level = "warn" }
+
+# Restriction (opt-in, safety-relevant)
+undocumented_unsafe_blocks = { level = "deny" }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = "0.8"
 thiserror = "2"
-log = "0.4"
