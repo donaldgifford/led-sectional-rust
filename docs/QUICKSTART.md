@@ -11,7 +11,9 @@ Get the LED Sectional firmware onto your ESP32-C3 without building from source.
 
 ## Step 1: Install espflash
 
-`espflash` is the tool that writes firmware to your ESP32. Install it with:
+`espflash` is the tool that writes firmware to your ESP32. The simplest way to get it is a prebuilt binary from the [espflash releases page](https://github.com/esp-rs/espflash/releases): download the archive for your platform, unpack it, and put `espflash` somewhere on your `PATH`.
+
+Alternatively, build it with Rust:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
@@ -20,10 +22,10 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 Then:
 
 ```bash
-cargo install espflash
+cargo install espflash --locked
 ```
 
-If you already have Rust installed, skip the first command.
+If you already have Rust installed, skip the first command, but note that `espflash` needs a recent compiler (4.7.0 requires Rust 1.95 or newer). Run `rustup update` if the install complains about the `rustc` version.
 
 > **Linux users:** Add your user to the `dialout` group for USB access:
 >
@@ -39,7 +41,7 @@ Go to the [Releases](https://github.com/donaldgifford/led-sectional-rust/release
 
 The release asset is named:
 
-```
+```text
 led-sectional-firmware.bin
 ```
 

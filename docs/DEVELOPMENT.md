@@ -43,34 +43,45 @@ The project uses two Rust channels:
 | Crate | Channel | Purpose |
 |-------|---------|---------|
 | Core library (`crates/led-sectional-core/`) | Stable (1.92+) | Host-side builds and tests |
-| Firmware (`firmware/`) | Nightly | Required for `build-std` cross-compilation |
+| Firmware (`firmware/`) | Nightly (pinned date) | Required for `build-std` cross-compilation |
 
-The nightly toolchain is automatically selected inside `firmware/` via `rust-toolchain.toml`. No manual override needed.
+The firmware toolchain is the dated nightly named in `firmware/rust-toolchain.toml`. It is pinned because the newest nightlies cannot currently build `std` for ESP-IDF (see the comment in that file). Under mise, `cargo` always runs the pinned host toolchain and ignores that file, so the `just firmware-*` recipes select the firmware toolchain explicitly with `cargo +<channel>` and install it, with `rust-src`, on first use. To run cargo by hand in `firmware/`, do the same: `cargo +nightly-2026-10-01 build`.
 
 ### ESP32 Tools
 
-Install the linker proxy and flash tool:
-
-```bash
-cargo install ldproxy espflash
-```
+The firmware build needs two tools, both installed by `mise install` (next section):
 
 - **ldproxy** — Proxy linker that delegates to the ESP-IDF build system
 - **espflash** — Flashes firmware binaries and opens a serial monitor
 
-### Optional: mise
+Without mise, install them with cargo. `espflash` 4.7.0 needs Rust 1.95 or newer to build:
 
-The project includes a `mise.toml` for managing tool versions. If you use [mise](https://mise.jdx.dev/):
+```bash
+cargo install ldproxy
+cargo install espflash --locked
+```
+
+### mise and just
+
+The project includes a `mise.toml` for managing tool versions. With [mise](https://mise.jdx.dev/):
 
 ```bash
 mise install
 ```
 
-This installs Rust 1.92 (for host builds), shellcheck, and shfmt.
+This installs Rust 1.100 (for host builds), [just](https://just.systems/), and the tools the recipes call: cargo-nextest, cargo-deny, cargo-llvm-cov, taplo, and the YAML, Markdown and workflow linters.
+
+Tasks run through `just`. Run it with no arguments to list every recipe:
+
+```bash
+just
+```
+
+Each recipe is a thin wrapper around the underlying command, which is shown beside it below if you prefer to run it directly.
 
 ## Project Structure
 
-```
+```text
 led-sectional-rust/
 ├── Cargo.toml                  # Workspace root (core library only)
 ├── cfg.toml.example            # Example configuration file
@@ -104,31 +115,30 @@ The core library is a workspace member and compiles on the host with stable Rust
 From the repository root:
 
 ```bash
-# Build
-cargo build --workspace
+just build      # cargo build --workspace
+just clippy     # cargo clippy --workspace --all-targets -- -D warnings
+just test       # cargo nextest run --workspace
+just fmt-check  # rustfmt (host and firmware) and taplo, check only
+just fmt        # apply formatting
+```
 
-# Lint
-cargo clippy --workspace --all-targets -- -D warnings
+Two gates combine these:
 
-# Test
-cargo nextest run --workspace
-
-# Format check
-cargo fmt --check
+```bash
+just check  # fmt-check, clippy, test — quick pre-commit check
+just ci     # everything CI runs, plus cargo-deny and the YAML/Markdown/workflow linters
 ```
 
 ### Firmware (ESP32-C3)
 
-From the `firmware/` directory:
+From the repository root:
 
 ```bash
-cd firmware
-
 # Build only (no flash)
-cargo build
+just firmware-build
 
 # Build release (smaller binary)
-cargo build --release
+just firmware-build --release
 ```
 
 The first build downloads and compiles ESP-IDF v5.3.3 automatically. This initial build is slow — subsequent builds are incremental and much faster.
@@ -138,13 +148,11 @@ The first build downloads and compiles ESP-IDF v5.3.3 automatically. This initia
 Connect your ESP32-C3 via USB, then:
 
 ```bash
-cd firmware
-
 # Build, flash, and open serial monitor
-cargo run
+just firmware-run
 
 # Or flash a release build
-cargo run --release
+just firmware-run --release
 ```
 
 This uses `espflash flash --monitor` as configured in `.cargo/config.toml`. The serial monitor displays log output (boot messages, WiFi status, METAR fetches).
@@ -156,12 +164,11 @@ Press `Ctrl+R` to reset the device, `Ctrl+C` to exit the monitor.
 If you need more control:
 
 ```bash
-cd firmware
-
 # Build first
-cargo build --release
+just firmware-build --release
 
 # Flash with explicit port
+cd firmware
 espflash flash target/riscv32imc-esp-espidf/release/led-sectional-firmware --port /dev/ttyUSB0
 
 # Open serial monitor separately
@@ -207,7 +214,17 @@ code = "KLAX"
 code = "KJFK"
 ```
 
-The firmware includes `cfg.toml.example` at compile time via `include_str!`. To use a custom config during development, set WiFi credentials in `[wifi]` so you don't have to go through captive portal provisioning on every flash.
+The firmware compiles its config in. `firmware/build.rs` uses `cfg.toml` at the repository root when it exists and falls back to `cfg.toml.example`; the build prints which one it embedded. `cfg.toml` is git-ignored, so it is safe to set WiFi credentials in `[wifi]` there and skip captive portal provisioning during development. Tracked configs for specific boards live in `maps/`.
+
+### Checking the airport list against the wiring
+
+Each `[[airports]]` entry is one pixel on the strand, in wiring order, and unused pixels need a `NULL` entry. To check the list against a real board:
+
+```bash
+just firmware-chase
+```
+
+This flashes a build that lights one LED at a time, white, and logs lines like `LED 6 -> KLNN` on the serial monitor. Watch which hole lights for each number and correct the list. Flash normally with `just firmware-run` afterwards.
 
 ## WiFi Provisioning
 
@@ -225,14 +242,16 @@ On first boot without WiFi credentials (no NVS entry and no `[wifi]` in config):
 Run a single test by name:
 
 ```bash
-cargo nextest run --workspace -E 'test(=metar::tests::parse_valid_json)'
+just test -E "'test(=metar::tests::parse_valid_json)'"
 ```
 
 Run all tests in a module:
 
 ```bash
-cargo nextest run --workspace -E 'test(~config::tests)'
+just test -E "'test(~config::tests)'"
 ```
+
+Arguments after `just test` are passed to `cargo nextest run --workspace`. The filter needs both sets of quotes so the parentheses survive the recipe's shell.
 
 ## Troubleshooting
 
@@ -248,22 +267,24 @@ The initial ESP-IDF download and compilation can take a while and needs internet
 
 - Check your internet connection
 - Ensure Python 3 and venv are installed (ESP-IDF uses Python internally)
-- Try cleaning and rebuilding: `cd firmware && cargo clean && cargo build`
+- Try cleaning and rebuilding: `just firmware-clean firmware-build`
 
 ### Stack overflow at runtime
 
 If you see a stack overflow panic in the serial monitor, increase the stack size in `firmware/sdkconfig.defaults`:
 
-```
+```text
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 ```
 
-Then do a clean rebuild: `cd firmware && cargo clean && cargo build`
+Then do a clean rebuild: `just firmware-clean firmware-build`
 
 ### `ldproxy` not found
+
+Run `mise install`, which provides it. If you are not using mise:
 
 ```bash
 cargo install ldproxy
 ```
 
-Make sure `~/.cargo/bin` is in your `PATH`.
+and make sure `~/.cargo/bin` is in your `PATH`.

@@ -15,35 +15,40 @@ Workspace with two crates:
 
 ## Build Commands
 
+Tasks run through [just](https://just.systems/); `just` with no arguments lists
+every recipe. There is no Makefile.
+
 ### Core library (host — all tests run here)
-```
-cargo build
-cargo clippy --all-targets -- -D warnings
-cargo nextest run --workspace
-cargo fmt --check
+
+```bash
+just build      # cargo build --workspace
+just clippy     # cargo clippy --workspace --all-targets -- -D warnings
+just test       # cargo nextest run --workspace
+just fmt-check  # rustfmt (host + firmware) and taplo, check only
+just check      # pre-commit gate: fmt-check, clippy, test
+just ci         # everything CI runs, plus the YAML/Markdown/workflow linters
 ```
 
 ### Firmware (ESP32-C3 cross-compilation)
-```
-cd firmware && cargo build
-cd firmware && cargo run  # build + flash + serial monitor
+
+```bash
+just firmware-build  # cargo build in firmware/, on nightly
+just firmware-run    # build + flash + serial monitor
 ```
 
 ### Run a single test
-```
-cargo nextest run --workspace -E 'test(=metar::tests::parse_valid_json)'
+
+```bash
+just test -E "'test(=metar::tests::parse_valid_json)'"
 ```
 
 ## Development Environment
 
-Managed via [mise](https://mise.jdx.dev/). Run `mise install` to set up Rust 1.92, shellcheck, shfmt.
+Managed via [mise](https://mise.jdx.dev/). Run `mise install` to set up Rust 1.100, `just`, the lint and test tools, and the firmware tools `ldproxy` and `espflash`.
 
-The firmware crate uses `nightly` Rust (set via `firmware/rust-toolchain.toml`) for `build-std` support. The core library works with stable Rust.
+The firmware crate uses a dated `nightly` Rust (pinned in `firmware/rust-toolchain.toml`) for `build-std` support. The core library works with stable Rust. Under mise, plain `cargo` always runs the host toolchain and ignores that file, so build the firmware through the `just firmware-*` recipes, which pass `cargo +<channel>`.
 
-ESP-IDF v5.3.3 is auto-downloaded on first firmware build. Install `ldproxy` and `espflash`:
-```
-cargo install ldproxy espflash
-```
+ESP-IDF v5.3.3 is auto-downloaded on first firmware build.
 
 ## Key Design Decisions
 

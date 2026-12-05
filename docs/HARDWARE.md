@@ -91,7 +91,7 @@ If you skip the level shifter, that eliminates the level shifter, the PCB, and s
 
 ## Wiring
 
-```
+```text
                         ┌─────────────┐
   5V Power Supply ──────┤ DC Barrel   ├──── 5V (red) ──── LED Strand 5V
                         │ Connector   ├──── GND (white) ─ LED Strand GND
@@ -106,6 +106,7 @@ If you skip the level shifter, that eliminates the level shifter, the PCB, and s
 ```
 
 **Key differences from the original wiring:**
+
 - No level shifter in the signal path (try direct first)
 - GPIO 2 is the default data pin (configurable in `cfg.toml`)
 - The ESP32-C3 can be powered via its USB port or from the LED strand's 5V rail (check your board's voltage input specs)
